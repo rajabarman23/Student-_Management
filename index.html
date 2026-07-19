@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="studentApp">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Management System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/angular.js/1.8.3/angular.min.js"></script>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --primary: #2f6fed;
+    --primary-dark: #1f56c9;
+    --text: #1e2530;
+    --muted: #6b7280;
+    --border: #e3e7ee;
+    --danger: #e0473e;
+    --danger-dark: #c23830;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 30px;
+  }
+  .container { max-width: 900px; margin: 0 auto; }
+  .container.narrow { max-width: 420px; margin-top: 60px; }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  p.subtitle { color: var(--muted); margin-top: 0; margin-bottom: 24px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 24px;
+  }
+  .card h2 { font-size: 16px; margin-top: 0; margin-bottom: 16px; }
+  form { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; align-items: start; }
+  form.login-form { grid-template-columns: 1fr; gap: 16px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .field input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  .field input.ng-invalid.ng-touched { border-color: var(--danger); }
+  .error-text {
+    color: var(--danger);
+    font-size: 11px;
+    margin-top: 4px;
+    min-height: 14px;
+  }
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 6px;
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+  .btn-secondary { background: #eef1f6; color: var(--text); }
+  .btn-secondary:hover { background: #e2e7ef; }
+  .btn-danger { background: #fdeceb; color: var(--danger); }
+  .btn-danger:hover { background: #fbdedc; }
+  .btn-block { width: 100%; padding: 11px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; }
+  tr:hover { background: #fafbfd; }
+  .actions button { margin-right: 6px; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 0; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }
+  .search input {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+    width: 220px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 12px;
+    background: #eaf1ff;
+    color: var(--primary-dark);
+  }
+  .banner {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+  .banner-success { background: #e9f9ee; color: #1c7c3f; }
+  .banner-error { background: #fdeceb; color: var(--danger-dark); }
+  .form-actions { grid-column: span 4; display: flex; gap: 10px; margin-top: 4px; }
+  @media (max-width: 700px) {
+    form:not(.login-form) { grid-template-columns: 1fr 1fr; }
+    .form-actions { grid-column: span 2; }
+  }
+
+  /* Login page */
+  .role-toggle { display: flex; gap: 8px; margin-bottom: 20px; }
+  .role-toggle button {
+    flex: 1;
+    background: #eef1f6;
+    color: var(--muted);
+    padding: 10px;
+    border-radius: 8px;
+  }
+  .role-toggle button.active { background: var(--primary); color: white; }
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+    background: #f6f8fb;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 16px;
+    line-height: 1.5;
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .whoami { font-size: 13px; color: var(--muted); }
+  .whoami strong { color: var(--text); }
+  .profile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .profile-item label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .profile-item div.value { font-size: 15px; }
+</style>
+</head>
+<body ng-controller="StudentController as ctrl">
+
+  <div class="container narrow" ng-if="!ctrl.session">
+    <h1>Student Management System</h1>
+    <p class="subtitle">Sign in to continue.</p>
+
+    <div class="card">
+      <div class="role-toggle">
+        <button type="button" ng-class="{active: ctrl.loginRole === 'staff'}" ng-click="ctrl.setLoginRole('staff')">Staff</button>
+        <button type="button" ng-class="{active: ctrl.loginRole === 'student'}" ng-click="ctrl.setLoginRole('student')">Student</button>
+      </div>
+
+      <div class="banner banner-error" ng-if="ctrl.loginError">{{ ctrl.loginError }}</div>
+
+      <form name="loginForm" class="login-form" ng-submit="ctrl.login(loginForm)" novalidate>
+        <div class="field" ng-if="ctrl.loginRole === 'staff'">
+          <label for="staffUser">Staff Username</label>
+          <input id="staffUser" type="text" name="username" ng-model="ctrl.loginData.username" required placeholder="e.g. admin">
+        </div>
+        <div class="field" ng-if="ctrl.loginRole === 'student'">
+          <label for="studentRoll">Roll Number</label>
+          <input id="studentRoll" type="text" name="username" ng-model="ctrl.loginData.username" required placeholder="e.g. 101">
+        </div>
+
+        <div class="field">
+          <label for="pwd">Password</label>
+          <input id="pwd" type="password" name="password" ng-model="ctrl.loginData.password" required placeholder="Enter password">
+        </div>
+
+        <button type="submit" class="btn-primary btn-block">Log In as {{ ctrl.loginRole === 'staff' ? 'Staff' : 'Student' }}</button>
+      </form>
+
+      <div class="hint" ng-if="ctrl.loginRole === 'staff'">
+        Demo staff login &mdash; username: <strong>admin</strong>, password: <strong>admin123</strong>
+      </div>
+      <div class="hint" ng-if="ctrl.loginRole === 'student'">
+        Demo student login &mdash; use your roll number as username. Password is your roll number followed by "@stu" (e.g. roll 101 &rarr; <strong>101@stu</strong>).
+      </div>
+    </div>
+  </div>
+
+ 
+  <div class="container" ng-if="ctrl.session && ctrl.session.role === 'staff'">
+    <div class="topbar">
+      <div>
+        <h1>Student Management System</h1>
+        <p class="subtitle">Add, edit, search, and remove student records.</p>
+      </div>
+      <div style="text-align:right;">
+        <div class="whoami">Signed in as <strong>{{ ctrl.session.displayName }}</strong> (Staff)</div>
+        <button type="button" class="btn-secondary" style="margin-top:6px;" ng-click="ctrl.logout()">Log Out</button>
+      </div>
+    </div>
+
+    <div class="banner banner-success" ng-if="ctrl.message">{{ ctrl.message }}</div>
+    <div class="banner banner-error" ng-if="ctrl.errorMessage">{{ ctrl.errorMessage }}</div>
+
+    
+    <div class="card">
+      <h2>{{ ctrl.editingId ? 'Edit Student' : 'Add New Student' }}</h2>
+      <form name="studentForm" ng-submit="ctrl.saveStudent(studentForm)" novalidate>
+        <div class="field">
+          <label for="name">Full Name</label>
+          <input id="name" type="text" name="name" ng-model="ctrl.form.name"
+                 required ng-maxlength="60" placeholder="e.g. Aditi Sharma">
+          <div class="error-text" ng-if="studentForm.name.$touched && studentForm.name.$invalid">
+            Name is required.
+          </div>
+        </div>
+        <div class="field">
+          <label for="rollNo">Roll No.</label>
+          <input id="rollNo" type="text" name="rollNo" ng-model="ctrl.form.rollNo"
+                 required placeholder="e.g. 101">
+          <div class="error-text" ng-if="studentForm.rollNo.$touched && studentForm.rollNo.$invalid">
+            Roll number is required.
+          </div>
+        </div>
+        <div class="field">
+          <label for="course">Course</label>
+          <input id="course" type="text" name="course" ng-model="ctrl.form.course"
+                 required placeholder="e.g. B.Sc Computer Science">
+          <div class="error-text" ng-if="studentForm.course.$touched && studentForm.course.$invalid">
+            Course is required.
+          </div>
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" name="email" ng-model="ctrl.form.email"
+                 required placeholder="e.g. aditi@example.com">
+          <div class="error-text" ng-if="studentForm.email.$touched && studentForm.email.$invalid">
+            Valid email is required.
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" ng-disabled="studentForm.$invalid">
+            {{ ctrl.editingId ? 'Update Student' : 'Add Student' }}
+          </button>
+          <button type="button" class="btn-secondary" ng-click="ctrl.resetForm(studentForm)" ng-if="ctrl.editingId">
+            Cancel Edit
+          </button>
+        </div>
+      </form>
+    </div>
+
+   
+    <div class="card">
+      <div class="toolbar">
+        <h2 style="margin:0;">Students <span class="badge">{{ ctrl.students.length }}</span></h2>
+        <div class="search">
+          <input type="text" ng-model="ctrl.searchText" placeholder="Search by name, roll no, or course...">
+        </div>
+      </div>
+
+      <table ng-if="ctrl.filteredStudents().length > 0">
+        <thead>
+          <tr>
+            <th>Roll No.</th>
+            <th>Name</th>
+            <th>Course</th>
+            <th>Email</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr ng-repeat="student in ctrl.filteredStudents() track by student.id">
+            <td>{{ student.rollNo }}</td>
+            <td>{{ student.name }}</td>
+            <td>{{ student.course }}</td>
+            <td>{{ student.email }}</td>
+            <td class="actions">
+              <button class="btn-secondary" ng-click="ctrl.editStudent(student)">Edit</button>
+              <button class="btn-danger" ng-click="ctrl.deleteStudent(student.id)">Delete</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="empty" ng-if="ctrl.students.length === 0">
+        No students yet. Add your first student above.
+      </div>
+      <div class="empty" ng-if="ctrl.students.length > 0 && ctrl.filteredStudents().length === 0">
+        No students match "{{ ctrl.searchText }}".
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="container narrow" ng-if="ctrl.session && ctrl.session.role === 'student'">
+    <div class="topbar">
+      <h1 style="font-size:20px;">My Profile</h1>
+      <button type="button" class="btn-secondary" ng-click="ctrl.logout()">Log Out</button>
+    </div>
+    <p class="subtitle">Signed in as <strong>{{ ctrl.session.displayName }}</strong> (Student)</p>
+
+    <div class="card" ng-if="ctrl.session.student">
+      <div class="profile-grid">
+        <div class="profile-item">
+          <label>Roll No.</label>
+          <div class="value">{{ ctrl.session.student.rollNo }}</div>
+        </div>
+        <div class="profile-item">
+          <label>Full Name</label>
+          <div class="value">{{ ctrl.session.student.name }}</div>
+        </div>
+        <div class="profile-item">
+          <label>Course</label>
+          <div class="value">{{ ctrl.session.student.course }}</div>
+        </div>
+        <div class="profile-item">
+          <label>Email</label>
+          <div class="value">{{ ctrl.session.student.email }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function() {
+  'use strict';
+
+  angular.module('studentApp', [])
+    .controller('StudentController', StudentController);
+
+  function StudentController() {
+    var ctrl = this;
+
+   
+    ctrl.students = [
+      { id: 1, rollNo: '101', name: 'Aditi Sharma', course: 'B.Sc Computer Science', email: 'aditi@example.com', password: '101@stu' },
+      { id: 2, rollNo: '102', name: 'Rohan Mehta', course: 'B.Com', email: 'rohan@example.com', password: '102@stu' },
+      { id: 3, rollNo: '103', name: 'Manthan Jivan', course: 'B.A English', email: 'manthan@example.com', password: '103@stu' }
+    ];
+
+   
+    var STAFF_ACCOUNT = { username: 'admin', password: 'admin123', displayName: 'Admin' };
+
+    ctrl.session = null;          
+    ctrl.loginRole = 'staff';
+    ctrl.loginData = {};
+    ctrl.loginError = '';
+
+    ctrl.setLoginRole = function(role) {
+      ctrl.loginRole = role;
+      ctrl.loginData = {};
+      ctrl.loginError = '';
+    };
+
+    ctrl.login = function(form) {
+      if (form.$invalid) { return; }
+      ctrl.loginError = '';
+
+      if (ctrl.loginRole === 'staff') {
+        if (ctrl.loginData.username === STAFF_ACCOUNT.username &&
+            ctrl.loginData.password === STAFF_ACCOUNT.password) {
+          ctrl.session = { role: 'staff', displayName: STAFF_ACCOUNT.displayName };
+        } else {
+          ctrl.loginError = 'Incorrect staff username or password.';
+        }
+      } else {
+        var match = ctrl.students.find(function(s) {
+          return s.rollNo === ctrl.loginData.username && s.password === ctrl.loginData.password;
+        });
+        if (match) {
+          ctrl.session = { role: 'student', displayName: match.name, student: match };
+        } else {
+          ctrl.loginError = 'Incorrect roll number or password.';
+        }
+      }
+
+      if (ctrl.session) {
+        ctrl.loginData = {};
+        form.$setPristine();
+        form.$setUntouched();
+      }
+    };
+
+    ctrl.logout = function() {
+      ctrl.session = null;
+      ctrl.loginData = {};
+      ctrl.loginError = '';
+      ctrl.resetForm();
+    };
+
+    
+    ctrl.form = {};
+    ctrl.editingId = null;
+    ctrl.searchText = '';
+    ctrl.message = '';
+    ctrl.errorMessage = '';
+
+    var nextId = 4;
+    var messageTimer = null;
+
+    ctrl.saveStudent = function(form) {
+      if (form.$invalid) {
+        markAllTouched(form);
+        return;
+      }
+
+      var duplicate = ctrl.students.some(function(s) {
+        return s.rollNo === ctrl.form.rollNo && s.id !== ctrl.editingId;
+      });
+      if (duplicate) {
+        showError('A student with roll no. "' + ctrl.form.rollNo + '" already exists.');
+        return;
+      }
+
+      if (ctrl.editingId) {
+        var index = -1;
+        for (var i = 0; i < ctrl.students.length; i++) {
+          if (ctrl.students[i].id === ctrl.editingId) { index = i; break; }
+        }
+        if (index !== -1) {
+          ctrl.students[index] = angular.extend({}, ctrl.students[index], ctrl.form);
+        }
+        showMessage('Student updated successfully.');
+      } else {
+        var newStudent = angular.extend({ id: nextId++, password: ctrl.form.rollNo + '@stu' }, ctrl.form);
+        ctrl.students.push(newStudent);
+        showMessage('Student added successfully.');
+      }
+
+      ctrl.resetForm(form);
+    };
+
+    ctrl.editStudent = function(student) {
+      ctrl.form = angular.copy(student);
+      ctrl.editingId = student.id;
+      ctrl.errorMessage = '';
+      ctrl.message = '';
+    };
+
+    ctrl.deleteStudent = function(id) {
+      var student = ctrl.students.find(function(s) { return s.id === id; });
+      if (!student) { return; }
+      var ok = window.confirm('Delete "' + student.name + '"? This cannot be undone.');
+      if (!ok) { return; }
+
+      ctrl.students = ctrl.students.filter(function(s) { return s.id !== id; });
+      if (ctrl.editingId === id) {
+        ctrl.form = {};
+        ctrl.editingId = null;
+      }
+      showMessage('Student deleted.');
+    };
+
+    ctrl.resetForm = function(form) {
+      ctrl.form = {};
+      ctrl.editingId = null;
+      if (form) {
+        form.$setPristine();
+        form.$setUntouched();
+      }
+    };
+
+    ctrl.filteredStudents = function() {
+      var term = (ctrl.searchText || '').trim().toLowerCase();
+      if (!term) { return ctrl.students; }
+      return ctrl.students.filter(function(s) {
+        return s.name.toLowerCase().indexOf(term) !== -1 ||
+               s.rollNo.toLowerCase().indexOf(term) !== -1 ||
+               s.course.toLowerCase().indexOf(term) !== -1 ||
+               s.email.toLowerCase().indexOf(term) !== -1;
+      });
+    };
+
+    function showMessage(text) {
+      ctrl.errorMessage = '';
+      ctrl.message = text;
+      clearTimeout(messageTimer);
+      messageTimer = setTimeout(function() {
+        ctrl.message = '';
+      }, 3000);
+    }
+
+    function showError(text) {
+      ctrl.message = '';
+      ctrl.errorMessage = text;
+      clearTimeout(messageTimer);
+      messageTimer = setTimeout(function() {
+        ctrl.errorMessage = '';
+      }, 4000);
+    }
+
+    function markAllTouched(form) {
+      angular.forEach(form.$$controls, function(control) {
+        control.$setTouched();
+      });
+    }
+  }
+})();
+</script>
+</body>
+</html>
